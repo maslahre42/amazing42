@@ -1,14 +1,88 @@
 #!/usr/bin/env python3
 
+
+from __future__ import annotations
+
+from dataclasses import dataclass
 import sys
-import typing
+from typing import TextIO
 
 
-def main() -> None:
+@dataclass(frozen=True)
+class Configuration:
+    """Validated maze configuration."""
+
+    width: int
+    height: int
+    entry: tuple[int, int]
+    exit: tuple[int, int]
+    output_file: str
+    perfect: bool
+    seed: int | str | None = None
+
+
+def _coordinate(value: str, key: str) -> tuple[int, int]:
+    """Parse a coordinate value."""
+    parts = [part.strip() for part in value.split(",")]
+    if len(parts) != 2:
+        raise ValueError(f"{key} must have the form x,y")
+    try:
+        return int(parts[0]), int(parts[1])
+    except ValueError as error:
+        raise ValueError(f"{key} coordinates must be integers") from error
+
+
+def parse_config(stream: TextIO) -> Configuration:
+    """Parse and validate KEY=VALUE configuration lines."""
+    values: dict[str, str] = {}
+    for line_number, raw_line in enumerate(stream, 1):
+        # print(f"#{line_number} is {raw_line}")
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            raise ValueError(f"line {line_number}: expected KEY=VALUE")
+        key, value = (part.strip() for part in line.split("=", 1))
+        if not key or not value:
+            raise ValueError(f"line {line_number}: key and value are required")
+        values[key.upper()] = value
+    required = {"WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"}
+    missing = required - values.keys()
+    if missing:
+        raise ValueError(f"missing {', '.join(sorted(missing))} keys")
+    try:
+        width = int(values["WIDTH"])
+        height = int(values["HEIGHT"])
+    except ValueError as error:
+        raise ValueError("WIDTH and HEIGHT must be integers") from error
+    perfect_value = values["PERFECT"].lower()
+    if perfect_value not in {"true", "false"}:
+        raise ValueError("PERFECT must be True or False")
+    seed: int | str | None = values.get("SEED")
+    if seed is not None:
+        try:
+            seed = int(seed)
+        except ValueError:
+            pass
+    return Configuration(
+        width=width,
+        height=height,
+        entry=_coordinate(values["ENTRY"], "ENTRY"),
+        exit=_coordinate(values["EXIT"], "EXIT"),
+        output_file=values["OUTPUT_FILE"],
+        perfect=perfect_value == "true",
+        seed=seed,
+    )
+
+
+def main():
     if len(sys.argv) != 2:
         print("Usage: a_maze_ing.py config.txt")
         return
-
+    arguments = sys.argv[1]
+    with open(arguments) as config_file:
+        config = parse_config(config_file)
+    print(config)
 
 
 if __name__ == "__main__":
