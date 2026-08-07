@@ -6,7 +6,7 @@
 
 # Authors
 
-## malshare (Mhd Zakaria Alsharef)
+## malshare (Mhd Zakarea Alshareef)
 
 ### Contributions
 
