@@ -1,4 +1,5 @@
 from a_maze_ing import Configuration
+import random
 
 N = 1
 E = 2
