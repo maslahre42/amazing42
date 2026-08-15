@@ -6,13 +6,14 @@ SOUTH = 4
 WEST = 8
 
 
-def render_maze(grid: list[list[int]], entry=None, exit=None) -> str:
+def render_maze(grid: list[list[int]], entry=None, exit=None, path=None) -> str:
     """Render wall masks as a simple text maze.
 
     The generator owns the grid. This module only turns it into terminal text.
     """
     if not grid or not grid[0]:
         return ""
+    path = set(path or [])
     lines = []
     for y, row in enumerate(grid):
         top = ""
@@ -20,6 +21,8 @@ def render_maze(grid: list[list[int]], entry=None, exit=None) -> str:
         for x, cell in enumerate(row):
             top += "+" + ("---" if cell & NORTH else "   ")
             marker = " "
+            if (x, y) in path:
+                marker = "*"
             if (x, y) == entry:
                 marker = "E"
             elif (x, y) == exit:
