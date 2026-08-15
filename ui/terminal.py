@@ -1,0 +1,30 @@
+"""Small terminal helpers for displaying an existing maze grid."""
+
+NORTH = 1
+EAST = 2
+SOUTH = 4
+WEST = 8
+
+
+def render_maze(grid: list[list[int]], entry=None, exit=None) -> str:
+    """Render wall masks as a simple text maze.
+
+    The generator owns the grid. This module only turns it into terminal text.
+    """
+    if not grid or not grid[0]:
+        return ""
+    lines = []
+    for y, row in enumerate(grid):
+        top = ""
+        middle = ""
+        for x, cell in enumerate(row):
+            top += "+" + ("---" if cell & NORTH else "   ")
+            marker = " "
+            if (x, y) == entry:
+                marker = "E"
+            elif (x, y) == exit:
+                marker = "X"
+            middle += ("|" if cell & WEST else " ") + f" {marker} "
+        lines.extend((top + "+", middle + ("|" if row[-1] & EAST else " ")))
+    lines.append("+" + "---+" * len(grid[0]))
+    return "\n".join(lines)
