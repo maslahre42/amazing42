@@ -38,3 +38,10 @@ def format_output(grid: list[list[int]], entry, exit, solution="") -> str:
     rows = ["".join(f"{cell:X}" for cell in row) for row in grid]
     rows.extend((f"{entry[0]},{entry[1]}", f"{exit[0]},{exit[1]}", solution))
     return "\n".join(rows) + "\n"
+
+
+def write_output(filename: str, grid: list[list[int]], entry, exit,
+                 solution="") -> None:
+    """Write supplied maze data to the configured output file."""
+    with open(filename, "w", encoding="utf-8") as output:
+        output.write(format_output(grid, entry, exit, solution))
