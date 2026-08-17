@@ -31,3 +31,10 @@ def render_maze(grid: list[list[int]], entry=None, exit=None, path=None) -> str:
         lines.extend((top + "+", middle + ("|" if row[-1] & EAST else " ")))
     lines.append("+" + "---+" * len(grid[0]))
     return "\n".join(lines)
+
+
+def format_output(grid: list[list[int]], entry, exit, solution="") -> str:
+    """Format an existing maze for the configured output file."""
+    rows = ["".join(f"{cell:X}" for cell in row) for row in grid]
+    rows.extend((f"{entry[0]},{entry[1]}", f"{exit[0]},{exit[1]}", solution))
+    return "\n".join(rows) + "\n"
