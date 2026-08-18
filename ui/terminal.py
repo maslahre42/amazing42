@@ -45,3 +45,9 @@ def write_output(filename: str, grid: list[list[int]], entry, exit,
     """Write supplied maze data to the configured output file."""
     with open(filename, "w", encoding="utf-8") as output:
         output.write(format_output(grid, entry, exit, solution))
+
+
+def refresh_once(make_grid, entry=None, exit=None, path=None) -> str:
+    """Generate one supplied grid and return an ANSI-redrawn screen."""
+    grid = make_grid()
+    return "\033[2J\033[H" + render_maze(grid, entry, exit, path)
