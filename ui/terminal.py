@@ -51,3 +51,12 @@ def refresh_once(make_grid, entry=None, exit=None, path=None) -> str:
     """Generate one supplied grid and return an ANSI-redrawn screen."""
     grid = make_grid()
     return "\033[2J\033[H" + render_maze(grid, entry, exit, path)
+
+
+def run_refresh(make_grid, entry=None, exit=None, path=None,
+                input_fn=input, output_fn=print) -> None:
+    """Keep refreshing until the user enters q."""
+    while True:
+        output_fn(refresh_once(make_grid, entry, exit, path))
+        if input_fn().strip().lower() == "q":
+            return
