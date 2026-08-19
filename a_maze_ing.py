@@ -64,11 +64,17 @@ def parse_config(stream: TextIO) -> Configuration:
             seed = int(seed)
         except ValueError:
             pass
+    entry = _coordinate(values["ENTRY"], "ENTRY")
+    exit = _coordinate(values["EXIT"], "EXIT")
+    for name, coordinate in (("ENTRY", entry), ("EXIT", exit)):
+        x, y = coordinate
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError(f"{name} is outside the maze")
     return Configuration(
         width=width,
         height=height,
-        entry=_coordinate(values["ENTRY"], "ENTRY"),
-        exit=_coordinate(values["EXIT"], "EXIT"),
+        entry=entry,
+        exit=exit,
         output_file=values["OUTPUT_FILE"],
         perfect=perfect_value == "true",
         seed=seed,
