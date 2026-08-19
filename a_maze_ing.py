@@ -81,6 +81,18 @@ def parse_config(stream: TextIO) -> Configuration:
     )
 
 
+def display_grid(grid: list[list[int]], config: Configuration,
+                 path=None, solution="") -> str:
+    """Display and save a grid supplied by the maze generator."""
+    from ui.terminal import format_output, render_maze
+
+    screen = render_maze(grid, config.entry, config.exit, path)
+    print(screen)
+    with open(config.output_file, "w", encoding="utf-8") as output:
+        output.write(format_output(grid, config.entry, config.exit, solution))
+    return screen
+
+
 def main():
     if len(sys.argv) != 2:
         print("Usage: a_maze_ing.py config.txt")
