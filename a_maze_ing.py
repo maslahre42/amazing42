@@ -98,8 +98,12 @@ def main():
         print("Usage: a_maze_ing.py config.txt")
         return
     arguments = sys.argv[1]
-    with open(arguments) as config_file:
-        config = parse_config(config_file)
+    try:
+        with open(arguments) as config_file:
+            config = parse_config(config_file)
+    except (OSError, ValueError):
+        print("Error", file=sys.stderr)
+        return
     print(config)
 
 
