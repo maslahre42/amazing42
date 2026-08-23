@@ -9,7 +9,8 @@ from ui.terminal import format_output, refresh_once, render_maze, write_output
 
 class TerminalTests(unittest.TestCase):
     def test_render_marks_entry_exit_and_path(self):
-        screen = render_maze([[15, 15]], (0, 0), (1, 0), [(0, 0), (1, 0)])
+        screen = render_maze([[15, 15]], (0, 0), (1, 0),
+                             [(0, 0), (1, 0)], color=False)
 
         self.assertIn("E", screen)
         self.assertIn("X", screen)

@@ -4,22 +4,30 @@ NORTH = 1
 EAST = 2
 SOUTH = 4
 WEST = 8
+RESET = "\033[0m"
+GREEN = "\033[32m"
+RED = "\033[31m"
+YELLOW = "\033[33m"
+BLUE = "\033[34m"
 
 
 def demo_grid(width: int, height: int) -> list[list[int]]:
-    """Build a simple preview corridor without maze-generation logic."""
+    """Build a varied preview fixture without maze-generation logic."""
     grid = [[NORTH | EAST | SOUTH | WEST for _ in range(width)]
             for _ in range(height)]
-    for x in range(width - 1):
-        grid[0][x] &= ~EAST
-        grid[0][x + 1] &= ~WEST
-    for y in range(height - 1):
-        grid[y][width - 1] &= ~SOUTH
-        grid[y + 1][width - 1] &= ~NORTH
+    for y in range(height):
+        for x in range(width):
+            if x + 1 < width and (x * 17 + y * 31 + 7) % 11 in {0, 1, 3}:
+                grid[y][x] &= ~EAST
+                grid[y][x + 1] &= ~WEST
+            if y + 1 < height and (x * 29 + y * 13 + 5) % 13 in {0, 2, 5}:
+                grid[y][x] &= ~SOUTH
+                grid[y + 1][x] &= ~NORTH
     return grid
 
 
-def render_maze(grid: list[list[int]], entry=None, exit=None, path=None) -> str:
+def render_maze(grid: list[list[int]], entry=None, exit=None, path=None,
+                color=True) -> str:
     """Render wall masks as a simple text maze.
 
     The generator owns the grid. This module only turns it into terminal text.
@@ -32,17 +40,35 @@ def render_maze(grid: list[list[int]], entry=None, exit=None, path=None) -> str:
         top = ""
         middle = ""
         for x, cell in enumerate(row):
-            top += "+" + ("---" if cell & NORTH else "   ")
+            north = "---" if cell & NORTH else "   "
+            west = "|" if cell & WEST else " "
+            if color and cell & NORTH:
+                north = f"{BLUE}{north}{RESET}"
+            if color and cell & WEST:
+                west = f"{BLUE}{west}{RESET}"
+            top += "+" + north
             marker = " "
             if (x, y) in path:
                 marker = "*"
             if (x, y) == entry:
                 marker = "E"
+                if color:
+                    marker = f"{GREEN}{marker}{RESET}"
             elif (x, y) == exit:
                 marker = "X"
-            middle += ("|" if cell & WEST else " ") + f" {marker} "
-        lines.extend((top + "+", middle + ("|" if row[-1] & EAST else " ")))
-    lines.append("+" + "---+" * len(grid[0]))
+                if color:
+                    marker = f"{RED}{marker}{RESET}"
+            elif (x, y) in path and color:
+                marker = f"{YELLOW}{marker}{RESET}"
+            middle += west + f" {marker} "
+        east = "|" if row[-1] & EAST else " "
+        if color and row[-1] & EAST:
+            east = f"{BLUE}{east}{RESET}"
+        lines.extend((top + "+", middle + east))
+    bottom = "---+" * len(grid[0])
+    if color:
+        bottom = bottom.replace("---", f"{BLUE}---{RESET}")
+    lines.append("+" + bottom)
     return "\n".join(lines)
 
 
