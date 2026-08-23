@@ -180,16 +180,22 @@ Generate:
 
 ---
 
-## 5. Launch Graphical Interface
+## 5. Terminal Helpers
 
-Open the MiniLibX window.
+The terminal layer lives in `ui/terminal.py` and works with a grid supplied by
+the maze generator. It does not generate or solve the maze itself.
 
-Available controls include:
+```python
+from ui.terminal import render_maze
 
-- Regenerate maze
-- Toggle solution
-- Change colors
-- Animation
+screen = render_maze(grid, entry, exit, path)
+```
+
+Use `refresh_once` or `run_refresh` for ANSI clear-and-redraw simulation.
+Enter requests another screen and `q` exits the refresh loop.
+
+`format_output` and `write_output` produce hexadecimal wall rows followed by
+entry, exit, and solution values in the configured output file.
 
 ---
 
@@ -217,6 +223,9 @@ The message is printed to **stderr**.
 a_maze_ing.py
 config.txt
 output_validator.py
+
+ui/
+└── terminal.py
 
 mazegen/
 │── __init__.py
