@@ -94,8 +94,8 @@ def display_grid(grid: list[list[int]], config: Configuration,
 
 
 def main():
-    if len(sys.argv) != 2:
-        print("Usage: a_maze_ing.py config.txt")
+    if len(sys.argv) not in {2, 3} or (len(sys.argv) == 3 and sys.argv[2] != "--refresh"):
+        print("Usage: a_maze_ing.py config.txt [--refresh]")
         return
     arguments = sys.argv[1]
     try:
@@ -104,7 +104,14 @@ def main():
     except (OSError, ValueError):
         print("Error", file=sys.stderr)
         return
-    print(config)
+    from ui.terminal import demo_grid, run_refresh
+
+    grid = demo_grid(config.width, config.height)
+    display_grid(grid, config, [config.entry, config.exit])
+    if len(sys.argv) == 3:
+        print("Press Enter for a preview refresh, or q then Enter to quit.")
+        run_refresh(lambda: demo_grid(config.width, config.height),
+                    config.entry, config.exit)
 
 
 if __name__ == "__main__":

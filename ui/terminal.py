@@ -6,6 +6,19 @@ SOUTH = 4
 WEST = 8
 
 
+def demo_grid(width: int, height: int) -> list[list[int]]:
+    """Build a simple preview corridor without maze-generation logic."""
+    grid = [[NORTH | EAST | SOUTH | WEST for _ in range(width)]
+            for _ in range(height)]
+    for x in range(width - 1):
+        grid[0][x] &= ~EAST
+        grid[0][x + 1] &= ~WEST
+    for y in range(height - 1):
+        grid[y][width - 1] &= ~SOUTH
+        grid[y + 1][width - 1] &= ~NORTH
+    return grid
+
+
 def render_maze(grid: list[list[int]], entry=None, exit=None, path=None) -> str:
     """Render wall masks as a simple text maze.
 
