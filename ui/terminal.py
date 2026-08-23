@@ -60,6 +60,32 @@ def write_output(filename: str, grid: list[list[int]], entry, exit,
         output.write(format_output(grid, entry, exit, solution))
 
 
+def read_output(filename: str):
+    """Read hexadecimal maze rows and metadata from an output file."""
+    with open(filename, encoding="utf-8") as output:
+        lines = output.read().splitlines()
+    coordinate_line = next(index for index, line in enumerate(lines)
+                           if line.count(",") == 1)
+    grid = [[int(cell, 16) for cell in row.strip()]
+            for row in lines[:coordinate_line] if row.strip()]
+    entry = tuple(int(value) for value in lines[coordinate_line].split(","))
+    exit = tuple(int(value) for value in lines[coordinate_line + 1].split(","))
+    solution = lines[coordinate_line + 2] if len(lines) > coordinate_line + 2 else ""
+    return grid, entry, exit, solution
+
+
+def solution_path(entry, solution: str):
+    """Turn saved solution directions into cells for terminal markers."""
+    moves = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+    path = [entry]
+    x, y = entry
+    for direction in solution:
+        dx, dy = moves[direction]
+        x, y = x + dx, y + dy
+        path.append((x, y))
+    return path
+
+
 def refresh_once(make_grid, entry=None, exit=None, path=None) -> str:
     """Generate one supplied grid and return an ANSI-redrawn screen."""
     grid = make_grid()

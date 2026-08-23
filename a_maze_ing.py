@@ -94,6 +94,14 @@ def display_grid(grid: list[list[int]], config: Configuration,
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--visualize":
+        try:
+            from ui.terminal import read_output, render_maze, solution_path
+            grid, entry, exit, solution = read_output(sys.argv[2])
+            print(render_maze(grid, entry, exit, solution_path(entry, solution)))
+        except (OSError, ValueError, StopIteration, IndexError):
+            print("Error", file=sys.stderr)
+        return
     if len(sys.argv) not in {2, 3} or (len(sys.argv) == 3 and sys.argv[2] != "--refresh"):
         print("Usage: a_maze_ing.py config.txt [--refresh]")
         return
