@@ -1,0 +1,12 @@
+[project]
+name = "amazing42-terminal"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2,<3"]
+
+[tool.poetry.group.dev.dependencies]
+flake8 = ">=7"
+mypy = ">=1.10"
+
+[tool.mypy]
+strict = true

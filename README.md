@@ -182,8 +182,9 @@ Generate:
 
 ## 5. Terminal Helpers
 
-The terminal layer lives in `ui/terminal.py` and works with a grid supplied by
-the maze generator. It does not generate or solve the maze itself.
+The terminal layer lives in `ui/terminal.py` and works with a grid and path
+supplied directly by the maze generator. It does not generate, solve, read, or
+write maze data itself.
 
 ```python
 from ui.terminal import render_maze
@@ -191,11 +192,8 @@ from ui.terminal import render_maze
 screen = render_maze(grid, entry, exit, path)
 ```
 
-Use `refresh_once` or `run_refresh` for ANSI clear-and-redraw simulation.
-Enter requests another screen and `q` exits the refresh loop.
-
-`format_output` and `write_output` produce hexadecimal wall rows followed by
-entry, exit, and solution values in the configured output file.
+Temporary preview grids and simulation helpers are deliberately excluded from
+production code.
 
 ---
 

@@ -3,22 +3,64 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import sys
 from typing import TextIO
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import field_validator, model_validator
 
-@dataclass(frozen=True)
-class Configuration:
+
+class Configuration(BaseModel):
     """Validated maze configuration."""
 
-    width: int
-    height: int
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
     entry: tuple[int, int]
     exit: tuple[int, int]
-    output_file: str
+    output_file: str = Field(min_length=1)
     perfect: bool
     seed: int | str | None = None
+
+    @field_validator("entry", "exit", mode="before")
+    @classmethod
+    def parse_coordinate(cls, value: object) -> object:
+        """Parse coordinates supplied as configuration text."""
+        if isinstance(value, str):
+            return _coordinate(value, "coordinate")
+        return value
+
+    @field_validator("perfect", mode="before")
+    @classmethod
+    def parse_boolean(cls, value: object) -> object:
+        """Accept only the boolean spellings required by the subject."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.lower() in {"true", "false"}:
+            return value.lower() == "true"
+        raise ValueError("PERFECT must be True or False")
+
+    @field_validator("seed", mode="before")
+    @classmethod
+    def parse_seed(cls, value: object) -> object:
+        """Keep text seeds while converting numeric seeds to integers."""
+        if isinstance(value, str):
+            try:
+                return int(value)
+            except ValueError:
+                return value
+        return value
+
+    @model_validator(mode="after")
+    def validate_coordinates(self) -> "Configuration":
+        """Check entry and exit after dimensions have been validated."""
+        for name, (x, y) in (("ENTRY", self.entry), ("EXIT", self.exit)):
+            if not (0 <= x < self.width and 0 <= y < self.height):
+                raise ValueError(f"{name} is outside the maze")
+        if self.entry == self.exit:
+            raise ValueError("ENTRY and EXIT must be different")
+        return self
 
 
 def _coordinate(value: str, key: str) -> tuple[int, int]:
@@ -36,7 +78,6 @@ def parse_config(stream: TextIO) -> Configuration:
     """Parse and validate KEY=VALUE configuration lines."""
     values: dict[str, str] = {}
     for line_number, raw_line in enumerate(stream, 1):
-        # print(f"#{line_number} is {raw_line}")
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
@@ -45,82 +86,40 @@ def parse_config(stream: TextIO) -> Configuration:
         key, value = (part.strip() for part in line.split("=", 1))
         if not key or not value:
             raise ValueError(f"line {line_number}: key and value are required")
+        if key.upper() in values:
+            message = f"line {line_number}: duplicate key {key.upper()}"
+            raise ValueError(message)
         values[key.upper()] = value
-    required = {"WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"}
-    missing = required - values.keys()
-    if missing:
-        raise ValueError(f"missing {', '.join(sorted(missing))} keys")
     try:
-        width = int(values["WIDTH"])
-        height = int(values["HEIGHT"])
-    except ValueError as error:
-        raise ValueError("WIDTH and HEIGHT must be integers") from error
-    perfect_value = values["PERFECT"].lower()
-    if perfect_value not in {"true", "false"}:
-        raise ValueError("PERFECT must be True or False")
-    seed: int | str | None = values.get("SEED")
-    if seed is not None:
-        try:
-            seed = int(seed)
-        except ValueError:
-            pass
-    entry = _coordinate(values["ENTRY"], "ENTRY")
-    exit = _coordinate(values["EXIT"], "EXIT")
-    for name, coordinate in (("ENTRY", entry), ("EXIT", exit)):
-        x, y = coordinate
-        if not (0 <= x < width and 0 <= y < height):
-            raise ValueError(f"{name} is outside the maze")
-    return Configuration(
-        width=width,
-        height=height,
-        entry=entry,
-        exit=exit,
-        output_file=values["OUTPUT_FILE"],
-        perfect=perfect_value == "true",
-        seed=seed,
-    )
+        data = {key.lower(): value for key, value in values.items()}
+        return Configuration.model_validate(data)
+    except ValidationError as error:
+        raise ValueError(str(error)) from error
 
 
 def display_grid(grid: list[list[int]], config: Configuration,
-                 path=None, solution="") -> str:
-    """Display and save a grid supplied by the maze generator."""
-    from ui.terminal import format_output, render_maze
+                 path: list[tuple[int, int]] | None = None) -> str:
+    """Display a grid supplied by the maze generator."""
+    from ui.terminal import render_maze
 
     screen = render_maze(grid, config.entry, config.exit, path)
     print(screen)
-    with open(config.output_file, "w", encoding="utf-8") as output:
-        output.write(format_output(grid, config.entry, config.exit, solution))
     return screen
 
 
-def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--visualize":
-        try:
-            from ui.terminal import read_output, render_maze, solution_path
-            grid, entry, exit, solution = read_output(sys.argv[2])
-            print(render_maze(grid, entry, exit, solution_path(entry, solution)))
-        except (OSError, ValueError, StopIteration, IndexError):
-            print("Error", file=sys.stderr)
-        return
-    if len(sys.argv) not in {2, 3} or (len(sys.argv) == 3 and sys.argv[2] != "--refresh"):
-        print("Usage: a_maze_ing.py config.txt [--refresh]")
-        return
-    arguments = sys.argv[1]
+def main() -> int:
+    """Validate the single configuration argument."""
+    if len(sys.argv) != 2:
+        print("Usage: a_maze_ing.py config.txt", file=sys.stderr)
+        return 1
     try:
-        with open(arguments) as config_file:
-            config = parse_config(config_file)
-    except (OSError, ValueError):
-        print("Error", file=sys.stderr)
-        return
-    from ui.terminal import demo_grid, run_refresh
-
-    grid = demo_grid(config.width, config.height)
-    display_grid(grid, config, [config.entry, config.exit])
-    if len(sys.argv) == 3:
-        print("Press Enter for a preview refresh, or q then Enter to quit.")
-        run_refresh(lambda: demo_grid(config.width, config.height),
-                    config.entry, config.exit)
+        with open(sys.argv[1], encoding="utf-8") as config_file:
+            parse_config(config_file)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

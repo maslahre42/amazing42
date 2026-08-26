@@ -1,16 +1,23 @@
-PYTHON ?= python3
+POETRY ?= poetry
+PYTHON = $(POETRY) run python
 CONFIG ?= config.txt
 
-.PHONY: run refresh visualize test
+.PHONY: install run debug clean lint
+
+install:
+	$(POETRY) install --no-root
 
 run:
 	$(PYTHON) a_maze_ing.py $(CONFIG)
 
-refresh:
-	$(PYTHON) a_maze_ing.py $(CONFIG) --refresh
+debug:
+	$(PYTHON) -m pdb a_maze_ing.py $(CONFIG)
 
-visualize:
-	$(PYTHON) a_maze_ing.py --visualize $(FILE)
+clean:
+	find . -type f -name '*.pyc' -delete
+	find . -type d -name '__pycache__' -empty -delete
+	rm -rf .mypy_cache .pytest_cache build dist *.egg-info
 
-test:
-	$(PYTHON) -m unittest -v test_terminal.py
+lint:
+	$(POETRY) run flake8 a_maze_ing.py ui
+	$(POETRY) run mypy a_maze_ing.py ui/terminal.py
