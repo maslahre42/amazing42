@@ -79,3 +79,71 @@ class MazeGenerator:
             self.grid[y][x] |= current_bit
         self.grid[ny][nx] |= neighbor_bit
         return creates_3x3
+
+    def _apply_42_mask(self) -> None:
+        """Masks out cells in the center to form a solid '42' pattern."""
+        if self.width < 15 or self.height < 10:
+            print("Warning: Maze too small to render '42' pattern.")
+            return
+        cx, cy = self.width // 2, self.height // 2
+        pattern_offsets = [
+            # Digit 4
+            (-5, -2), (-5, -1), (-5, 0),
+            (-4, 0), (-3, 0),
+            (-3, -2), (-3, -1), (-3, 1), (-3, 2),
+            # Digit 2
+            (1, -2), (2, -2), (3, -2),
+            (3, -1), (3, 0), (2, 0), (1, 0),
+            (1, 1), (1, 2), (2, 2), (3, 2),
+        ]
+
+        for dx, dy in pattern_offsets:
+            x, y = cx + dx, cy + dy
+            if 0 <= x < self.width and 0 <= y < self.height:
+                self.visited[y][x] = True
+
+    def _run_prims(self) -> None:
+        """Generates a perfect maze spanning tree using Randomized Prim's Algorithm."""
+        start_x, start_y = self.config.entry
+        self.visited[start_y][start_x] = True
+        walls: list[tuple[int, int, str]] = []
+        for nx, ny, direction in self._get_neighbors(start_x, start_y):
+            if not self.visited[ny][nx]:
+                walls.append((start_x, start_y, direction))
+        while walls:
+            rand_index = random.randint(0, len(walls) - 1)
+            x, y, direction = walls.pop(rand_index)
+            dx, dy, _, _ = DIRECTIONS[direction]
+            nx, ny = x + dx, y + dy
+            if not self.visited[ny][nx]:
+                self._remove_wall(x, y, direction)
+                self.visited[ny][nx] = True
+                for nnx, nny, n_dir in self._get_neighbors(nx, ny):
+                    if not self.visited[nny][nnx]:
+                        walls.append((nx, ny, n_dir))
+
+    def generate(self) -> None:
+        """Executes the full maze generation process."""
+        if self.config.seed is not None:
+            random.seed(self.config.seed)
+        self._apply_42_mask()
+        self._run_prims()
+
+    def get_hex_grid(self) -> list[str]:
+        """Converts the integer grid into hexadecimal strings, one per row."""
+        hex_rows: list[str] = []
+        for row in self.grid:
+            row_str = "".join(format(cell, "X") for cell in row)
+            hex_rows.append(row_str)
+        return hex_rows
+
+    def save_output_file(self, filename: str, path_str: str) -> None:
+        """Writes the generated maze and solution to the output file."""
+        with open(filename, "w", encoding="utf-8") as f:
+            # 1. Write the hex grid row by row
+            for row_str in self.get_hex_grid():
+                f.write(f"{row_str}\n")
+            f.write("\n")
+            f.write(f"{self.config.entry[0]},{self.config.entry[1]}\n")
+            f.write(f"{self.config.exit[0]},{self.config.exit[1]}\n")
+            f.write(f"{path_str}\n")
