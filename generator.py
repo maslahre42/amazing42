@@ -1,5 +1,7 @@
 from a_maze_ing import Configuration
 import random
+from collections import deque
+
 
 N = 1
 E = 2
@@ -103,7 +105,8 @@ class MazeGenerator:
                 self.visited[y][x] = True
 
     def _run_prims(self) -> None:
-        """Generates a perfect maze spanning tree using Randomized Prim's Algorithm."""
+        """Generates a perfect maze spanning tree
+          using Randomized Prim's Algorithm."""
         start_x, start_y = self.config.entry
         self.visited[start_y][start_x] = True
         walls: list[tuple[int, int, str]] = []
@@ -147,3 +150,27 @@ class MazeGenerator:
             f.write(f"{self.config.entry[0]},{self.config.entry[1]}\n")
             f.write(f"{self.config.exit[0]},{self.config.exit[1]}\n")
             f.write(f"{path_str}\n")
+
+    def solve_bfs(self) -> str:
+        """
+        Finds the shortest path from ENTRY to EXIT using Breadth-First Search
+        Returns:str: A string of directions representing the shortest path."""
+        start_x, start_y = self.config.entry
+        exit_x, exit_y = self.config.exit
+        if (start_x, start_y) == (exit_x, exit_y):
+            return ""
+        queue: deque[tuple[int, int, str]] = deque([(start_x, start_y, "")])
+        visited: set[tuple[int, int]] = {(start_x, start_y)}
+        while queue:
+            x, y, path = queue.popleft()
+            for direction, (dx, dy, current_bit, _) in DIRECTIONS.items():
+                if (self.grid[y][x] & current_bit) == 0:
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < self.width and 0 <= ny < self.height:
+                        if (nx, ny) not in visited:
+                            new_path = path + direction
+                            if (nx, ny) == (exit_x, exit_y):
+                                return new_path
+                            visited.add((nx, ny))
+                            queue.append((nx, ny, new_path))
+        return ""
