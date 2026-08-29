@@ -125,6 +125,34 @@ class MazeGenerator:
                     if not self.visited[nny][nnx]:
                         walls.append((nx, ny, n_dir))
 
+    def _add_loops(self, extra_wall_ratio: float = 0.05) -> None:
+        """Randomly removes extra interior walls to create loops in non-perfect
+        mazes.param extra_wall_ratio: Percentage of remaining candidate walls
+        to remove. """
+        candidates: list[tuple[int, int, str]] = []
+
+        for y in range(self.height):
+            for x in range(self.width):
+                if self.visited[y][x] and self.grid[y][x] == 15:
+                    continue
+                for direction in ["E", "S"]:
+                    dx, dy, current_bit, _ = DIRECTIONS[direction]
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < self.width and 0 <= ny < self.height:
+                        if self.visited[ny][nx] and self.grid[ny][nx] == 15:
+                            continue
+                        if (self.grid[y][x] & current_bit) != 0:
+                            candidates.append((x, y, direction))
+        random.shuffle(candidates)
+        num_to_remove = int(len(candidates) * extra_wall_ratio)
+        removed_count = 0
+        for x, y, direction in candidates:
+            if removed_count >= num_to_remove:
+                break
+            if not self._creates_3x3_open_space(x, y, direction):
+                self._remove_wall(x, y, direction)
+                removed_count += 1
+
     def generate(self) -> None:
         """Executes the full maze generation process."""
         if self.config.seed is not None:
